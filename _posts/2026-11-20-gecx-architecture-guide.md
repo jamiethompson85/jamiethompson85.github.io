@@ -2,14 +2,14 @@
 layout: post
 title: "Inside Gemini Enterprise for CX and CX Agent Studio"
 subtitle: "Cutting through Google's 'Gemini Enterprise' naming maze, how CX Agent Studio is architected under the hood, and where low-code hits its ceiling"
-excerpt: "An architect's introduction to Gemini Enterprise for Customer Experience (GECX) and CX Agent Studio. Untangling Google Cloud's agent ecosystem (Gemini Enterprise App, Agent Platform, ADK), core architecture, out-of-the-box multimodality, and the reality of moving from PoC to production."
-description: "A practical Google Cloud architecture guide to Gemini Enterprise for Customer Experience (GECX / GCX) and CX Agent Studio. Compares Gemini Enterprise App, Gemini Enterprise Agent Platform (formerly Vertex AI), Agent Runtime, and Google ADK, plus a breakdown of CX Agent Studio's multi-agent architecture, callbacks, guardrails, and Arc."
+excerpt: "An architect's introduction to Gemini Enterprise for Customer Experience (GECX) and CX Agent Studio. Untangling Google Cloud's agent ecosystem (Gemini Enterprise App, Gemini Platform, ADK), core architecture, out-of-the-box multimodality, and the reality of moving from PoC to production."
+description: "A practical Google Cloud architecture guide to Gemini Enterprise for Customer Experience (GECX / GCX) and CX Agent Studio. Compares Gemini Enterprise App, Gemini Platform (formerly Vertex AI), Agent Runtime, and Google ADK, plus a breakdown of CX Agent Studio's multi-agent architecture, callbacks, guardrails, and Arc."
 thumbnail-img: /assets/img/gecx/03-which-gemini-enterprise-infographic.png
 share-img: /assets/img/gecx/03-which-gemini-enterprise-infographic.png
 readtime: true
 share-title: "Inside Gemini Enterprise for CX: Untangling Google Cloud's Agent Ecosystem and CX Agent Studio"
-share-description: "Which 'Gemini Enterprise' do you actually need? An architect's guide to GECX, CX Agent Studio, Gemini Enterprise App, Agent Platform, and Google ADK."
-tags: [Google Cloud, GCP, Gemini Enterprise, GECX, GCX, CX Agent Studio, Google ADK, Agent Runtime, Agent Search, Vertex AI, Conversational AI, Multi-Agent, MCP, A2A, Architecture]
+share-description: "Which 'Gemini' do you actually need? An architect's guide to GECX, CX Agent Studio, Gemini Enterprise App, Gemini Platform, and Google ADK."
+tags: [Google Cloud, GCP, Gemini Enterprise, Gemini Platform, GECX, GCX, CX Agent Studio, Google ADK, Agent Runtime, Agent Search, Vertex AI, Conversational AI, Multi-Agent, MCP, A2A, Architecture]
 ---
 # Inside Gemini Enterprise for CX: Untangling Google Cloud's Agent Ecosystem and CX Agent Studio
 
@@ -33,8 +33,8 @@ When a client says, *"We want to build an agent in Gemini Enterprise,"* my first
 
 Despite sharing the *Gemini Enterprise* name, Google's offerings split across three very distinct layers: Employee-Facing (B2E), Customer-Facing (B2C/B2B CX), and the Underlying AI & Agent Engineering Platform.
 
-![Google Cloud: Gemini Enterprise & Agent Ecosystem](/assets/img/gecx/01-gemini-enterprise-ecosystem-gcp.png "Architecture diagram comparing Google Cloud's three Gemini Enterprise layers: Employee-Facing Gemini Enterprise App (formerly Agentspace), Customer-Facing Gemini Enterprise for CX (GECX) and CX Agent Studio, and the underlying Gemini Enterprise Agent Platform (formerly Vertex AI) with Google ADK, Agent Runtime, Model Garden, and Agent Search.")
-***Figure 1:** High-level view of how Gemini Enterprise App (B2E), Gemini Enterprise for CX / CX Agent Studio (B2C/B2B), and Gemini Enterprise Agent Platform (formerly Vertex AI) connect across Google Cloud.*
+![Google Cloud: Gemini Enterprise & Agent Ecosystem](/assets/img/gecx/01-gemini-enterprise-ecosystem-gcp.png "Architecture diagram comparing Google Cloud's three Gemini layers: Employee-Facing Gemini Enterprise App (formerly Agentspace), Customer-Facing Gemini Enterprise for CX (GECX) and CX Agent Studio, and the underlying Gemini Platform (formerly Vertex AI / Gemini Enterprise Agent Platform) with Google ADK, Agent Runtime, Model Garden, and Agent Search.")
+***Figure 1:** High-level view of how Gemini Enterprise App (B2E), Gemini Enterprise for CX / CX Agent Studio (B2C/B2B), and Gemini Platform (formerly Vertex AI/Gemini Enterprise Agent Platform) connect across Google Cloud.*
 
 Here is how I break these down when aligning with engineering and business teams:
 
@@ -54,9 +54,9 @@ While the Gemini Enterprise app looks *inward* at your employees, Gemini Enterpr
 * **CX Agent Studio:** The next-generation agentic platform at the core of GECX / GCX. It is purpose-built for external websites, mobile apps, voice/telephony IVRs, and contact centres. In those environments you have no internal employee directory, and you need strict brand guardrails, PII redaction, high concurrency, low-latency voice, and deterministic control over customer interactions.
 * **Companion GECX tools:** Alongside CX Agent Studio, the broader GECX suite includes Commerce Agents / AI Commerce Search, Customer Experience Insights (CX Insights) for analysing conversation trends and automated QA scoring, Agent Assist as a real-time copilot for human contact centre agents, and Dialogflow CX for legacy or strictly deterministic flows.
 
-### 3. Gemini Enterprise Agent Platform (formerly Vertex AI) & Google ADK
+### 3. Gemini Platform (formerly Vertex AI / Gemini Enterprise Agent Platform) & Google ADK
 
-This is the one that trips people up most often because of the name overlap with the Gemini Enterprise app. Gemini Enterprise Agent Platform is completely separate from the employee-facing Gemini Enterprise app. It is the rebranded Vertex AI platform.
+This is the one that trips people up most often because of the name overlap (and rapid rebranding, moving from Vertex AI to Gemini Enterprise Agent Platform and now Gemini Platform). Gemini Platform is completely separate from the employee-facing Gemini Enterprise app. It is the rebranded Vertex AI platform.
 
 It is the core Google Cloud AI/ML platform hosting your underlying foundation and agent infrastructure:
 
@@ -79,8 +79,8 @@ Just to round out the picture when someone says *"the Gemini assistant"* in a me
 
 ### Architect's Quick Reference: Which One Does What?
 
-![Which Gemini Enterprise Do You Actually Need?](/assets/img/gecx/03-which-gemini-enterprise-infographic.png "Comparison infographic titled 'Which Gemini Enterprise Do You Actually Need?' contrasting Gemini Enterprise App, GECX and CX Agent Studio, Gemini Enterprise Agent Platform, and Google ADK across target audience, build experience, and primary use cases.")
-***Figure 2:** Quick comparison of Google Cloud's four core Gemini Enterprise and agent development offerings by audience, build model, and use case.*
+[Which Gemini Enterprise Do You Actually Need?](/assets/img/gecx/03-which-gemini-enterprise-infographic.png "Comparison infographic titled 'Which Gemini Enterprise Do You Actually Need?' contrasting Gemini Enterprise App, GECX and CX Agent Studio, Gemini Platform, and Google ADK across target audience, build experience, and primary use cases.")
+***Figure 2:** Quick comparison of Google Cloud's four core Gemini and agent development offerings by audience, build model, and use case.*
 
 
 | Product / Service | Primary Audience | Build Experience | Core Use Case |
@@ -88,7 +88,7 @@ Just to round out the picture when someone says *"the Gemini assistant"* in a me
 | **Gemini App (`gemini.google.com`)** | Consumers & Individual Users | Ready-to-use Web / Mobile Chat | General-purpose personal chat, writing, research, and standalone Workspace chat. |
 | **Gemini Enterprise App** *(ex-Agentspace)* | Internal Employees & Business Users (B2E) | Out-of-the-box SaaS UI + No-Code Agent / Workflow Builder | Employee-facing enterprise search, no-code/workflow task automation for business users, and interacting with published internal agents. |
 | **GECX / GCX & CX Agent Studio** | External Customers (B2C / B2B) | Hybrid Console + REST API + Python Callbacks/Tools | Customer-facing digital & voice assistants across Web, Mobile, WhatsApp, and Contact Centres (CCaaS). |
-| **Gemini Enterprise Agent Platform** *(ex-Vertex AI)* | Cloud, ML & AI Engineers | Full AI/ML Platform (Model Garden, Agent Runtime, Registry) | Hosting models, running custom agents on Agent Runtime (Session Service & Memory Bank), and platform governance. |
+| **Gemini Platform** *(ex-Vertex AI / Gemini Enterprise Agent Platform)* | Cloud, ML & AI Engineers | Full AI/ML Platform (Model Garden, Agent Runtime, Registry) | Hosting models, running custom agents on Agent Runtime (Session Service & Memory Bank), and platform governance. |
 | **Google ADK** | Software & AI Engineers | 100% Code-First (Python, TypeScript, Java, Go, Kotlin) | Writing custom multi-agent logic that runs on Agent Runtime (or elsewhere) and plugs into GECX / Gemini Enterprise via A2A & MCP. |
 | **Dialogflow CX** | External Customers | Visual State-Machine Flow Builder | Strictly deterministic, compliance-heavy IVR and transactional flows (callable as a sub-agent from CX Agent Studio). |
 | **Gemini Cloud Assist** | Cloud Architects, SREs & Ops | Embedded in GCP Console | Designing GCP architectures, troubleshooting cloud resources, and optimising FinOps. |
@@ -149,7 +149,7 @@ CX Agent Studio lowers the barrier to *starting*, and it removes a lot of the re
 
 ## Wrapping Up
 
-If you have been trying to make sense of Google Cloud's rapidly evolving "Gemini Enterprise" portfolio, the clearest way to frame it is by audience and layer: Gemini Enterprise (and the Gemini Enterprise app) for internal employees, GECX / CX Agent Studio for external customer journeys, and Gemini Enterprise Agent Platform (Vertex AI) + ADK as the engineering foundation underneath.
+If you have been trying to make sense of Google Cloud's rapidly evolving "Gemini" portfolio, the clearest way to frame it is by audience and layer: Gemini Enterprise (and the Gemini Enterprise app) for internal employees, GECX / CX Agent Studio for external customer journeys, and Gemini Platform (formerly Vertex AI/Gemini Enteprise Agent Platform) + ADK as the engineering foundation underneath.
 
 For customer-facing assistants, CX Agent Studio sits in a practical middle ground, combining out-of-the-box multimodality and rapid scaffolding with the guardrails, Python hooks, and evaluation tooling that real production deployments require.
 
