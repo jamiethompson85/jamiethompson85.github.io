@@ -13,9 +13,9 @@ tags: [Google Cloud, GCP, Gemini Enterprise, GECX, GCX, CX Agent Studio, Google 
 ---
 # Inside Gemini Enterprise for CX: Untangling Google Cloud's Agent Ecosystem and CX Agent Studio
 
-Over the past few months, I've been spending a lot of time working hands-on with Gemini Enterprise for Customer Experience (GECX) and CX Agent Studio, designing and building customer-facing AI assistants.
+When designing and building customer-facing AI assistants with Gemini Enterprise for Customer Experience (GECX) and CX Agent Studio, the first hurdle is rarely the technology itself.
 
-Before we get into the architecture, though, we need to clear up Google's product naming.
+Before we even get into the architecture, we usually have to clear up Google's product naming.
 
 I spend a disproportionate amount of time in customer workshops and architecture reviews simply clarifying which Google Cloud service actually does what. Now that Google has badged almost everything as either *"Gemini"* or *"Gemini Enterprise"*, it has become genuinely confusing for engineering leaders and architects to tell where one platform ends and the next begins.
 
