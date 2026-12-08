@@ -64,9 +64,9 @@ Rules are evaluated in order (first match wins) and work in both `PARENT_TO_CHIL
 
 ### Forcing a transfer (`deterministicTransfer`)
 
-This forces an immediate handoff to the target agent as soon as a condition evaluates to true, bypassing the LLM planner altogether. For straightforward checks, you can build conditions visually in the console against text, number, or boolean session variables (expressionCondition), such as handing back to the parent agent once task_completed == true.
+This forces an immediate handoff to the target agent as soon as a condition evaluates to true, bypassing the LLM planner altogether. For straightforward checks, you can build conditions visually in the console against `text`, `number`, or `boolean` session variables (`expressionCondition`), such as handing back to the parent agent once `task_completed == true`.
 
-The visual builder has two practical limits, though: it only lets you pick a single logical operator (AND or OR, not a mix of both), and it can't inspect list or dict variables. When you hit that ceiling, such as forcing a handoff to a specialist returns agent whenever a refund is requested and the order is either high-value or carries a restricted-item flag, you can switch to the Python option (pythonCodeCondition) and evaluate CallbackContext directly:
+The visual builder has two practical limits, though: it only lets you pick a single logical operator (`AND` or `OR`, not a mix of both), and it can't inspect `list` or `dict` variables. When you hit that ceiling, such as forcing a handoff to a specialist returns agent whenever a refund is requested and the order is either high-value or carries a restricted-item flag, you can switch to the Python option (`pythonCodeCondition`) and evaluate [`CallbackContext`](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/reference/python#class-callbackcontext) directly:
 
 ```python
 def should_trigger_transfer_callback(callback_context: CallbackContext) -> bool:
@@ -153,7 +153,7 @@ Two small details in that snippet catch people out when coming from open-source 
 
 One handy OpenAPI tip if you only need to pass session or context values (such as a `session_id` or a verified tenant identifier) into a REST call: you don't need a callback for that at all. Add CX Agent Studio's `x-ces-session-context` extension (for example, `$context.variables.verified_tenant_id`) directly to your [OpenAPI](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/tool/open-api) schema so the parameter stays hidden from the model and gets injected deterministically at runtime.
 
-Returning a dictionary from `after_tool_callback` replaces the raw `tool_response` completely, so you can drop noisy backend fields, skip records with a missing price rather than defaulting them to zero, and give both the model and your evaluation suite the exact same numbers:
+On the way back from an API, `after_tool_callback` lets you trim the raw payload and keep arithmetic out of the LLM in a single pass. Asking a model to work out tax splits, currency conversions, or multi-item totals in prose will eventually drift on rounding. Returning a dictionary from `after_tool_callback` replaces the raw `tool_response` completely, so you can drop noisy backend fields, skip records with a missing price rather than defaulting them to zero, and give both the model and your evaluation suite the exact same numbers:
 
 ```python
 def after_tool_callback(
@@ -184,7 +184,6 @@ def after_tool_callback(
 Where `after_tool_callback` cleans up payloads after a tool finishes, Python wrapper tools solve the related problem of chatty or multi-step APIs. As the [CX Agent Studio best practices](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/best-practices) note, instructing an LLM to chain three sequential tools in one turn forces extra model calls and invites orchestration hallucinations. Wrapping that sequence inside a single Python tool (`tools.tool_1(...)`) hides irrelevant OpenAPI input fields and cuts four model calls in that turn down to two.
 
 On the model side of the loop, `before_model_callback` and `after_model_callback` handle three patterns that come up regularly in live deployments: returning an instant static greeting (or a `partial = True` prefix message while slower work runs) at session start in `before_model_callback`, forcing a deterministic transfer or session end when a critical tool fails, and verifying or prepending mandatory compliance disclaimers in `after_model_callback` if the model happens to omit them.
-
 
 ### Two production gotchas worth bearing in mind
 
