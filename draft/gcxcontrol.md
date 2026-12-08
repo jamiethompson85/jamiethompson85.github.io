@@ -23,7 +23,7 @@ Adding more uppercase warnings to the system prompt rarely fixes this for long. 
 
 ## Agent topology in CX Agent Studio: starting with minimal agents
 
-Before looking at rules or callbacks, it is worth getting the agent topology right.
+Before looking at rules or callbacks, start with the agent topology.
 
 When I'm working with Google ADK, my natural instinct has always been a microservices approach to multi-agent solutions: give each agent a smaller, tightly scoped role to avoid confusion and improve consistency. In code-first ADK builds (especially async workflows or deterministic `SequentialAgent` and `ParallelAgent` pipelines that don't require an LLM router call between steps), that modular split works well.
 
@@ -101,37 +101,19 @@ Note that unlike `deterministicTransfer`, `disablePlannerTransfer` uses an expre
 
 ## The six Python lifecycle callbacks
 
-While Handoff rules look after movement between agents, Python lifecycle callbacks give you deterministic control inside an individual agent turn. Google's documentation makes an important distinction here: a tool's internal code is deterministic, yet whether and how the model invokes that tool is still non-deterministic. Callbacks execute completely outside the agent's purview, making them the right layer for hard control.
+While Handoff rules look after movement between agents, [Python lifecycle callbacks](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/callback) give you deterministic control inside an individual agent turn. Google's documentation makes an important distinction here: a tool's internal code is deterministic, yet whether and how the model invokes that tool is still non-deterministic. Callbacks run outside the model's control altogether, so the LLM can't skip or hallucinate around them.
 
-Any agent in CX Agent Studio lets you attach Python hooks at six points in the execution loop. One minor detail to keep in mind when jumping between the docs and code is that the `ces.v1` API schema names these in camelCase (such as `beforeToolCallbacks`), whereas Python implementations usually use snake_case (`before_tool_callback`). If you attach multiple callbacks to the same hook, they run sequentially in order, and returning an overridden response stops execution and skips any remaining callbacks for that step.
+Any agent in CX Agent Studio lets you attach Python hooks at six points in the execution loop. One minor detail to keep in mind when jumping between the docs and code is that the [`ces.v1` API schema](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/reference/rest/v1/Callback) names these in camelCase (such as `beforeToolCallbacks`), whereas the Python functions use snake_case (`before_tool_callback`). If you attach multiple callbacks to the same hook, they run sequentially in order, and returning an overridden response stops execution and skips any remaining callbacks for that step.
 
-To clarify, imagine you attach three separate callbacks to beforeToolCallbacks on an Order Agent in this order:
+Think of multiple callbacks on the same hook like ordered firewall ACLs sitting in front of your backend API. Suppose you attach three callbacks to `beforeToolCallbacks` in this order:
 
-1. Callback 1 (Auth Guard): Checks if the user is logged in.
-2. Callback 2 (Cache Check): Checks if we already looked up this order earlier in the chat.
-3. Callback 3 (Query Sanitizer): Clamps limit to 25 so the API doesn't return 500 rows.
+1. **Callback 1 (Rate Guard):** Blocks excessive repeat calls within the same session.
+2. **Callback 2 (Cache Check):** Checks whether the requested record was already fetched earlier in the chat.
+3. **Callback 3 (Input Normaliser):** Formats postcodes and uppercase SKU strings before the API request goes out.
 
-Here is how CX Agent Studio runs them in three situations:
+On a fresh lookup, all three callbacks return `None`, running `1`, `2`, `3` in sequence before calling the real API. If the user asks about the same record a minute later, Callback 1 returns `None`, then Callback 2 finds the cached result and returns `{"status": "Dispatched"}` directly. At that point execution stops for that step: Callback 3 and the external API call are both skipped, and the cached dictionary goes straight back to Gemini.
 
-**Case 1: Logged-in user, fresh lookup (nobody overrides)**
-
-Callback 1 checks auth -> passes (returns None).
-Callback 2 checks cache -> miss (returns None).
-Callback 3 clamps limit = 25 -> passes (returns None).
-Outcome: All three ran 1 -> 2 -> 3, and the real backend API is called.
-
-**Case 2: Unauthenticated user (Callback 1 overrides)**
-
-Callback 1 sees is_authenticated == False -> returns {"error": "unauthorised"}.
-Outcome: CX Agent Studio stops immediately. Callbacks 2 and 3 are skipped, and the real API is never called. That {"error": "unauthorised"} dictionary is handed straight back to Gemini so the conversation continues and the agent asks the user to verify their identity.
-
-**Case 3: Logged-in user asking about the same order again (Callback 2 overrides)**
-
-Callback 1 checks auth -> passes (returns None).
-Callback 2 finds the order in cache -> returns {"order_id": "9812", "status": "Dispatched"}.
-Outcome: Callback 3 is skipped and the real API is skipped, saving an external network round-trip.
-
-Just like firewall ACLs, list order matters: any check that should always run (like an audit counter that returns None) goes at the top of the list, before any guard or cache callback that might return early.
+Just like firewall rules, list order matters. Any callback that should always run (such as an audit counter returning `None`) belongs at the top of the list, ahead of any guard or cache check that might return early.
 
 ![CX Agent Studio: The Six Python Lifecycle Callbacks](/assets/img/gecx/05-cx-agent-studio-python-callbacks-gcp.png "Google Cloud architecture diagram illustrating a single CX Agent Studio agent execution turn with all six Python lifecycle callback hooks: beforeAgentCallbacks, beforeModelCallbacks, afterModelCallbacks, beforeToolCallbacks, afterToolCallbacks, and afterAgentCallbacks.")
 ***Figure 2:** Execution order of the six Python lifecycle callback hooks inside a CX Agent Studio agent turn.*
@@ -167,11 +149,11 @@ def before_tool_callback(
     return None
 ```
 
-Two small details in that snippet are worth calling out if you are coming from open-source ADK: CX Agent Studio's embedded tool callbacks use `input` and `callback_context` (rather than ADK's `args` and `tool_context`), and since the hook fires for every tool attached to the agent, you should filter on `tool.name` first.
+Two small details in that snippet catch people out when coming from open-source ADK: CX Agent Studio's embedded tool callbacks use `input` and `callback_context` (rather than ADK's `args` and `tool_context`), and since the hook fires for every tool attached to the agent, you should filter on `tool.name` first.
 
 One handy OpenAPI tip if you only need to pass session or context values (such as a `session_id` or a verified tenant identifier) into a REST call: you don't need a callback for that at all. Add CX Agent Studio's `x-ces-session-context` extension (for example, `$context.variables.verified_tenant_id`) directly to your [OpenAPI](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/tool/open-api) schema so the parameter stays hidden from the model and gets injected deterministically at runtime.
 
-On the way back from an API, `after_tool_callback` lets you trim the raw payload and keep arithmetic out of the LLM in a single pass. Asking a model to work out tax splits, currency conversions, or multi-item totals in prose will eventually drift on rounding. Returning a dictionary from `after_tool_callback` replaces the raw `tool_response` completely, so you can drop noisy backend fields, skip records with a missing price rather than defaulting them to zero, and ensure both the model and your evaluation suite read the exact same numbers:
+Returning a dictionary from `after_tool_callback` replaces the raw `tool_response` completely, so you can drop noisy backend fields, skip records with a missing price rather than defaulting them to zero, and give both the model and your evaluation suite the exact same numbers:
 
 ```python
 def after_tool_callback(
@@ -199,21 +181,21 @@ def after_tool_callback(
     return {"items": cleaned_items}
 ```
 
-Where `after_tool_callback` cleans up payloads after a tool finishes, it is also worth pairing it with Python wrapper tools when integrating chatty or multi-step APIs. As the [CX Agent Studio best practices](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/best-practices) note, instructing an LLM to chain three sequential tools in one turn forces extra model calls and invites orchestration hallucinations. Wrapping that sequence inside a single Python tool (`tools.tool_1(...)`) hides irrelevant OpenAPI input fields and cuts four model calls in that turn down to two.
+Where `after_tool_callback` cleans up payloads after a tool finishes, Python wrapper tools solve the related problem of chatty or multi-step APIs. As the [CX Agent Studio best practices](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/best-practices) note, instructing an LLM to chain three sequential tools in one turn forces extra model calls and invites orchestration hallucinations. Wrapping that sequence inside a single Python tool (`tools.tool_1(...)`) hides irrelevant OpenAPI input fields and cuts four model calls in that turn down to two.
 
 On the model side of the loop, `before_model_callback` and `after_model_callback` handle three patterns that come up regularly in live deployments: returning an instant static greeting (or a `partial = True` prefix message while slower work runs) at session start in `before_model_callback`, forcing a deterministic transfer or session end when a critical tool fails, and verifying or prepending mandatory compliance disclaimers in `after_model_callback` if the model happens to omit them.
 
 
 ### Two production gotchas worth bearing in mind
 
-If you start leaning heavily on callbacks, there are two platform behaviours worth factoring in early:
+Once you start using callbacks across multiple tools, two platform behaviours need factoring in early:
 
 1. **Parallel tool execution and shared state:** By default, CX Agent Studio runs multiple selected tools in parallel (`toolExecutionMode: "PARALLEL"`). If two parallel `after_tool_callback` calls both read, modify, and write the same shared dictionary in session state at the same time, one update can quietly overwrite the other. Keeping `after_tool_callback` focused strictly on compacting the individual tool response avoids that race, and since `before_model_callback` runs once sequentially after all parallel tool calls finish, doing shared session-state merges there eliminates concurrent overwrites.
 2. **Keeping session variables lean:** Treat session variables like a lightweight cache of IDs, flags, and short summaries rather than a document store for raw API payloads. Dumping full backend responses into session state bloats your context on every turn and risks hitting platform state size limits during longer multi-turn conversations.
 
 ### When to move logic out to Cloud Run or Cloud Run Functions
 
-It is also worth thinking about how much Python actually belongs inside CX Agent Studio callbacks versus moving more complex code into Cloud Run or Cloud Run Functions.
+You also need a clear line on how much Python belongs inside CX Agent Studio callbacks versus moving more complex code into Cloud Run or Cloud Run Functions.
 
 Callbacks work best for lightweight, agent-specific plumbing: input validation, query rewriting, payload compaction, and deterministic formatting. Once you find yourself writing multi-API orchestration, complex domain business logic, or hundreds of lines of Python that really ought to live in a Git repo with proper unit tests and CI/CD, it is much cleaner to host that code in Cloud Run or Cloud Run Functions and expose it to the agent as an OpenAPI or MCP tool.
 
