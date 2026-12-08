@@ -77,6 +77,8 @@ def should_trigger_transfer_callback(callback_context: CallbackContext) -> bool:
     return refund_requested and (order_total >= 500 or "restricted_item" in order_flags)
 ```
 
+***Example 1:** Python `should_trigger_transfer_callback` condition forcing a handoff on mixed `AND`/`OR` logic and a `list` session variable.*
+
 ### Blocking a transfer (`disablePlannerTransfer`)
 
 This is the inverse guardrail, and in enterprise builds it's often the more useful of the two. When its expression condition evaluates to true, the LLM planner is blocked from transferring to that target agent.
@@ -97,6 +99,7 @@ Note that unlike `deterministicTransfer`, `disablePlannerTransfer` uses an expre
 }
 ```
 
+***Example 2:** `ces.v1` `transferRules` JSON payload blocking planner handoffs to an account child agent while `is_authenticated == false`.*
 ---
 
 ## The six Python lifecycle callbacks
@@ -127,6 +130,8 @@ Just like firewall rules, list order matters. Any callback that should always ru
 | **`beforeToolCallbacks`** | Right before a tool is invoked | Validating LLM-generated arguments, rewriting query parameters to match strict backend API schemas, and enforcing batch limits. |
 | **`afterToolCallbacks`** | Immediately after a tool returns | Stripping bloated backend or search metadata, deduplicating results, pre-computing deterministic math, and normalising payloads before they enter context. |
 
+***Table 1:** Summary of the six Python lifecycle callback hooks in CX Agent Studio and their example production use cases.*
+
 In day-to-day builds, you'll find that `beforeToolCallbacks`, `afterToolCallbacks`, and `beforeModelCallbacks` do most of the real work, as shown in the examples below.
 
 ### Where callbacks beat prompt engineering
@@ -148,6 +153,8 @@ def before_tool_callback(
         input["limit"] = min(int(input.get("limit", 10)), 25)
     return None
 ```
+
+***Example 3:** Embedded `before_tool_callback` gating `search_orders` behind authentication and clamping the requested page limit.*
 
 Two small details in that snippet catch people out when coming from open-source ADK: CX Agent Studio's embedded tool callbacks use `input` and `callback_context` (rather than ADK's `args` and `tool_context`), and since the hook fires for every tool attached to the agent, you should filter on `tool.name` first.
 
@@ -180,6 +187,8 @@ def after_tool_callback(
         })
     return {"items": cleaned_items}
 ```
+
+***Example 4:** Embedded `after_tool_callback` stripping noisy API fields and pre-computing minor-unit tax splits before returning results to the model.*
 
 Where `after_tool_callback` cleans up payloads after a tool finishes, Python wrapper tools solve the related problem of chatty or multi-step APIs. As the [CX Agent Studio best practices](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/best-practices) note, instructing an LLM to chain three sequential tools in one turn forces extra model calls and invites orchestration hallucinations. Wrapping that sequence inside a single Python tool (`tools.tool_1(...)`) hides irrelevant OpenAPI input fields and cuts four model calls in that turn down to two.
 
