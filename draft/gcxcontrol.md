@@ -64,15 +64,17 @@ Rules are evaluated in order (first match wins) and work in both `PARENT_TO_CHIL
 
 ### Forcing a transfer (`deterministicTransfer`)
 
-This forces an immediate handoff to the target agent as soon as a condition evaluates to true, bypassing the LLM planner altogether. For straightforward checks, you can build conditions visually in the console against `text`, `number`, or `boolean` session variables (`expressionCondition`) using `AND` / `OR` logic, such as handing back to the parent agent once `task_completed == true`.
+This forces an immediate handoff to the target agent as soon as a condition evaluates to true, bypassing the LLM planner altogether. For straightforward checks, you can build conditions visually in the console against text, number, or boolean session variables (expressionCondition), such as handing back to the parent agent once task_completed == true.
 
-If the visual builder isn't expressive enough, you can switch to the code option (`pythonCodeCondition`) and inspect `CallbackContext` directly in Python:
+The visual builder has two practical limits, though: it only lets you pick a single logical operator (AND or OR, not a mix of both), and it can't inspect list or dict variables. When you hit that ceiling, such as forcing a handoff to a specialist returns agent whenever a refund is requested and the order is either high-value or carries a restricted-item flag, you can switch to the Python option (pythonCodeCondition) and evaluate CallbackContext directly:
 
 ```python
 def should_trigger_transfer_callback(callback_context: CallbackContext) -> bool:
-    is_authenticated = callback_context.variables.get("is_authenticated", False)
-    account_tier = callback_context.variables.get("account_tier", "standard")
-    return is_authenticated and account_tier == "enterprise"
+    session_vars = callback_context.variables
+    refund_requested = session_vars.get("refund_requested", False)
+    order_total = session_vars.get("order_total", 0)
+    order_flags = session_vars.get("order_flags", [])
+    return refund_requested and (order_total >= 500 or "restricted_item" in order_flags)
 ```
 
 ### Blocking a transfer (`disablePlannerTransfer`)
