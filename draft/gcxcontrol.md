@@ -149,9 +149,11 @@ In day-to-day builds, you'll find that `beforeToolCallbacks`, `afterToolCallback
 
 ### Where callbacks beat prompt engineering
 
-Enterprise search engines and backend APIs aren't designed for LLM context windows. They tend to return thousands of characters of internal UUIDs, audit timestamps, and duplicate summary blocks. Letting the model wade through 60 KB of raw JSON slows inference down and gives it plenty of noise to get distracted by. A small Python `after_tool_callback` can strip out those unused fields in milliseconds before the response ever hits the model.
+Enterprise search engines and backend APIs aren't designed for LLM context windows. They tend to return thousands of characters of internal UUIDs, audit timestamps, and duplicate summary blocks. Letting the model wade through masses of raw JSON slows inference down and gives it plenty of noise to get distracted by. A small Python `after_tool_callback` can strip out those unused fields in milliseconds before the response ever hits the model.
 
-The same holds true on the way out to your backend tools. Even strong models will occasionally pass a slightly broken filter string, ask for an oversized page limit, or attempt a tool call before a prerequisite check has passed. Notice that embedded CX Agent Studio callbacks expect the exact parameter names `input` and `callback_context` (rather than open-source ADK's `args` and `tool_context`), and because tool callbacks fire for every tool attached to an agent, you should filter on `tool.name` first. Returning `None` lets the tool run normally with your modified `input`, whereas returning a `dict` skips the external API call completely and passes that dictionary straight back to the LLM (useful for auth guards or cached responses):
+The same holds true on the way out to your backend tools. Even strong models will occasionally pass a slightly broken filter string, ask for an oversized page limit, or attempt a tool call before a prerequisite check has passed.
+
+Using `before_tool_callback`, you can intercept those arguments before the external request fires. Returning a `dict` skips the API call completely and passes that dictionary straight back to the LLM (useful for auth guards or cached responses), whereas returning `None` lets the tool run normally with your modified `input`, such as gating an order lookup on authentication and clamping the page size:
 
 ```python
 def before_tool_callback(
@@ -165,9 +167,11 @@ def before_tool_callback(
     return None
 ```
 
-One handy OpenAPI tip if you only need to pass static or session values (such as a `session_id` or a verified tenant identifier) into a REST call: you don't need a callback for that at all. Add CX Agent Studio's `x-ces-session-context` extension (for example, `$context.variables.verified_tenant_id`) directly to your OpenAPI schema so the parameter stays hidden from the model and gets injected deterministically at runtime.
+Two small details in that snippet are worth calling out if you are coming from open-source ADK: CX Agent Studio's embedded tool callbacks use `input` and `callback_context` (rather than ADK's `args` and `tool_context`), and since the hook fires for every tool attached to the agent, you should filter on `tool.name` first.
 
-It is also worth keeping arithmetic out of the LLM completely. Asking a model to work out tax splits, currency conversions, or multi-item totals in prose will eventually drift on rounding. Computing those figures in Python inside `after_tool_callback` and attaching them as explicit fields (skipping any records with a missing price rather than defaulting them to zero) means both the model and your evaluation suite are reading the exact same numbers:
+One handy OpenAPI tip if you only need to pass session or context values (such as a `session_id` or a verified tenant identifier) into a REST call: you don't need a callback for that at all. Add CX Agent Studio's `x-ces-session-context` extension (for example, `$context.variables.verified_tenant_id`) directly to your [OpenAPI](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/tool/open-api) schema so the parameter stays hidden from the model and gets injected deterministically at runtime.
+
+On the way back from an API, `after_tool_callback` lets you trim the raw payload and keep arithmetic out of the LLM in a single pass. Asking a model to work out tax splits, currency conversions, or multi-item totals in prose will eventually drift on rounding. Returning a dictionary from `after_tool_callback` replaces the raw `tool_response` completely, so you can drop noisy backend fields, skip records with a missing price rather than defaulting them to zero, and ensure both the model and your evaluation suite read the exact same numbers:
 
 ```python
 def after_tool_callback(
@@ -195,9 +199,10 @@ def after_tool_callback(
     return {"items": cleaned_items}
 ```
 
-Where `after_tool_callback` cleans up payloads after a tool finishes, it is also worth pairing it with Python wrapper tools when integrating chatty or multi-step APIs. As the [CX Agent Studio best practices](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/best-practices) note, instructing an LLM to chain three sequential tools in one turn forces extra model calls and invites orchestration hallucinations. Wrapping that sequence inside a single Python tool (`tools.tool_1(...)`) hides irrelevant OpenAPI input fields and collapses three or four LLM round-trips down into one.
+Where `after_tool_callback` cleans up payloads after a tool finishes, it is also worth pairing it with Python wrapper tools when integrating chatty or multi-step APIs. As the [CX Agent Studio best practices](https://docs.cloud.google.com/gemini-enterprise-cx/cx-agent-studio/best-practices) note, instructing an LLM to chain three sequential tools in one turn forces extra model calls and invites orchestration hallucinations. Wrapping that sequence inside a single Python tool (`tools.tool_1(...)`) hides irrelevant OpenAPI input fields and cuts four model calls in that turn down to two.
 
 On the model side of the loop, `before_model_callback` and `after_model_callback` handle three patterns that come up regularly in live deployments: returning an instant static greeting (or a `partial = True` prefix message while slower work runs) at session start in `before_model_callback`, forcing a deterministic transfer or session end when a critical tool fails, and verifying or prepending mandatory compliance disclaimers in `after_model_callback` if the model happens to omit them.
+
 
 ### Two production gotchas worth bearing in mind
 
