@@ -1,15 +1,15 @@
 ---
 layout: post
 title: "CX Agent Studio: Agent Design, Handoff Rules & Python Callbacks"
-subtitle: "Balancing agent topology with voice and chat latency, and enforcing hard business rules beyond the system prompt"
-excerpt: "Moving past a PoC in Gemini Enterprise for CX (GECX / GCX) requires deterministic control without hurting voice and chat latency. A practical breakdown of single-agent vs. multi-agent design in CX Agent Studio, Handoff rules (transferRules), Python lifecycle callbacks, Dialogflow CX legacy reuse, and Cloud Run boundaries."
-description: "Practical Google Cloud CX Agent Studio (GECX / GCX) architecture guide covering single-agent vs. multi-agent design, Handoff rules, and Python callbacks. Includes transferRules, before_tool_callback and after_tool_callback patterns, Dialogflow CX migration guidance, and Cloud Run boundaries."
+subtitle: "Balancing agent topology with voice and chat latency, and enforcing deterministic control beyond the system prompt"
+excerpt: "Moving past a PoC in Gemini Enterprise for Customer Experience (GECX / GCX) takes more than prompt engineering. A practical CX Agent Studio guide covering minimal vs. multi-agent topology, deterministic Handoff rules (transferRules), Python lifecycle callbacks, OpenAPI tool patterns, and Cloud Run boundaries."
+description: "Production Google Cloud CX Agent Studio (GECX / GCX) guide: minimal vs. multi-agent latency, deterministic Handoff rules, Python callbacks & Cloud Run."
 thumbnail-img: /assets/img/gecx/05-cx-agent-studio-python-callbacks-gcp.png
 share-img: /assets/img/gecx/05-cx-agent-studio-python-callbacks-gcp.png
 readtime: true
-share-title: "Inside CX Agent Studio: Single vs. Multi-Agent Design, Handoff Rules & Python Callbacks"
-share-description: "Practical architecture patterns for Gemini Enterprise for CX (GCX): balancing single vs. multi-agent topologies, configuring deterministic Handoff rules and Python callbacks, and knowing when to move code to Cloud Run."
-tags: [Google Cloud, GCP, Gemini Enterprise, Gemini Enterprise for CX, GECX, GCX, CX Agent Studio, Google ADK, Dialogflow CX, Cloud Run, Python, Conversational AI, Multi-Agent, AI Agents, Architecture]
+share-title: "Inside CX Agent Studio: Agent Design, Handoff Rules & Callbacks"
+share-description: "Moving past prompt engineering in Gemini Enterprise for CX (GECX): agent topology, deterministic Handoff rules, Python callbacks, and Cloud Run."
+tags: [Google Cloud, GCP, Gemini Enterprise, Gemini Enterprise for CX, GECX, GCX, CX Agent Studio, Google ADK, Dialogflow CX, Cloud Run, Python, OpenAPI, MCP, Conversational AI, Multi-Agent, AI Agents, Architecture]
 ---
 # Inside CX Agent Studio: Single vs. Multi-Agent Design, Handoff Rules, and Python Lifecycle Callbacks
 
