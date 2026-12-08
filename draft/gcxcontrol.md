@@ -105,6 +105,34 @@ While Handoff rules look after movement between agents, Python lifecycle callbac
 
 Any agent in CX Agent Studio lets you attach Python hooks at six points in the execution loop. One minor detail to keep in mind when jumping between the docs and code is that the `ces.v1` API schema names these in camelCase (such as `beforeToolCallbacks`), whereas Python implementations usually use snake_case (`before_tool_callback`). If you attach multiple callbacks to the same hook, they run sequentially in order, and returning an overridden response stops execution and skips any remaining callbacks for that step.
 
+To clarify, imagine you attach three separate callbacks to beforeToolCallbacks on an Order Agent in this order:
+
+1. Callback 1 (Auth Guard): Checks if the user is logged in.
+2. Callback 2 (Cache Check): Checks if we already looked up this order earlier in the chat.
+3. Callback 3 (Query Sanitizer): Clamps limit to 25 so the API doesn't return 500 rows.
+
+Here is how CX Agent Studio runs them in three situations:
+
+**Case 1: Logged-in user, fresh lookup (nobody overrides)**
+
+Callback 1 checks auth -> passes (returns None).
+Callback 2 checks cache -> miss (returns None).
+Callback 3 clamps limit = 25 -> passes (returns None).
+Outcome: All three ran 1 -> 2 -> 3, and the real backend API is called.
+
+**Case 2: Unauthenticated user (Callback 1 overrides)**
+
+Callback 1 sees is_authenticated == False -> returns {"error": "unauthorised"}.
+Outcome: CX Agent Studio stops immediately. Callbacks 2 and 3 are skipped, and the real API is never called. That {"error": "unauthorised"} dictionary is handed straight back to Gemini so the conversation continues and the agent asks the user to verify their identity.
+
+**Case 3: Logged-in user asking about the same order again (Callback 2 overrides)**
+
+Callback 1 checks auth -> passes (returns None).
+Callback 2 finds the order in cache -> returns {"order_id": "9812", "status": "Dispatched"}.
+Outcome: Callback 3 is skipped and the real API is skipped, saving an external network round-trip.
+
+Just like firewall ACLs, list order matters: any check that should always run (like an audit counter that returns None) goes at the top of the list, before any guard or cache callback that might return early.
+
 ![CX Agent Studio: The Six Python Lifecycle Callbacks](/assets/img/gecx/05-cx-agent-studio-python-callbacks-gcp.png "Google Cloud architecture diagram illustrating a single CX Agent Studio agent execution turn with all six Python lifecycle callback hooks: beforeAgentCallbacks, beforeModelCallbacks, afterModelCallbacks, beforeToolCallbacks, afterToolCallbacks, and afterAgentCallbacks.")
 ***Figure 2:** Execution order of the six Python lifecycle callback hooks inside a CX Agent Studio agent turn.*
 
